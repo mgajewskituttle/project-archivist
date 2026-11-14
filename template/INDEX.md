@@ -1,0 +1,62 @@
+---
+title: Knowledge map
+type: overview
+tags: [index]
+created: {{DATE}}
+updated: {{DATE}}
+sources: []
+status: confirmed
+---
+
+# Knowledge map — {{NAME}}
+
+Read this first when searching or filing. Update it in the same turn as any new directory, topic or key document.
+
+## Directories
+
+| Path | Purpose | Index |
+|---|---|---|
+| `inbox/` | raw drops awaiting `/project-archivist:ingest` | — |
+| `overview/` | project one-pager, glossary | [README](overview/README.md) |
+| `domain/` | business/domain knowledge, processes, requirements | [README](domain/README.md) |
+| `technical/` | architecture, systems, integrations, environments | [README](technical/README.md) |
+| `people/` | people & organizations | [README](people/README.md) |
+| `meetings/` | meeting notes | [README](meetings/README.md) |
+| `decisions/` | decision records | [README](decisions/README.md) |
+| `sources/` | original artifacts + sidecars | [README](sources/README.md) |
+
+## Key documents
+
+| File | What |
+|---|---|
+| `kb.yaml` | KB config: name, slug, languages |
+| `CLAUDE.md` | project-specific rules |
+| `overview/project.md` | project one-pager — start here |
+| `overview/glossary.md` | terms & acronyms |
+| `open-questions.md` | open questions & contradictions |
+| `changelog.md` | log of KB changes |
+
+## Topic index
+
+Cross-cutting topics → where their canonical notes live. Add a row per topic.
+
+| Topic | Canonical note(s) | Related |
+|---|---|---|
+
+## Project skills
+
+Skills specific to this project, in `.claude/skills/`.
+
+| Skill | Use |
+|---|---|
+
+## External sources (MCP)
+
+| Source | Server | What it holds | Status |
+|---|---|---|---|
+
+## Search tips
+
+1. Check *Topic index* above, then the directory `README.md`.
+2. `grep -ri "<term>" --include=*.md .` — try synonyms from `overview/glossary.md`.
+3. Frontmatter search: `grep -rl "tags:.*<tag>" .`

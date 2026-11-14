@@ -1,0 +1,10 @@
+{
+  "name": "project-archivist",
+  "version": "0.2.2",
+  "description": "Structured, Claude-maintained project knowledge bases: ingest, capture, ask, lint. One KB per project, many projects at once.",
+  "author": { "name": "Mateusz Gajewski-Tuttle", "url": "https://github.com/mgajewskituttle" },
+  "homepage": "https://github.com/mgajewskituttle/project-archivist",
+  "repository": "https://github.com/mgajewskituttle/project-archivist",
+  "license": "MIT",
+  "keywords": ["knowledge-base", "notes", "documentation", "archivist"]
+}

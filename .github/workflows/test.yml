@@ -1,0 +1,32 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        # macOS runs the scripts on its stock bash 3.2 and BSD tools; Ubuntu on bash 5 and GNU tools.
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tool versions
+        run: |
+          bash --version | head -1
+          jq --version
+          perl -v | sed -n 2p
+      - name: Syntax check
+        run: |
+          for f in scripts/*.sh tests/*.sh; do bash -n "$f"; done
+          perl -c scripts/check-links.pl
+          perl -c scripts/find-secrets.pl
+      - name: Tests
+        run: bash tests/run.sh

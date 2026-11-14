@@ -1,0 +1,73 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R 8 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Length 1083 >>
+stream
+BT
+/FB 18 Tf 1 0 0 1 60 780 Tm (Brightwater Clinics - Patient Booking App) Tj
+/FR 12 Tf 1 0 0 1 60 752 Tm (Requirements specification v0.3 - 30 October 2026) Tj
+/FR 10 Tf 1 0 0 1 60 730 Tm (Owner: Claire Morgan, Product Owner) Tj
+/FB 14 Tf 1 0 0 1 60 700 Tm (1. Functional requirements \(MVP\)) Tj
+/FR 11 Tf 1 0 0 1 60 676 Tm (FR-1  Patients book an appointment by clinic, specialty, doctor and time slot.) Tj
+/FR 11 Tf 1 0 0 1 60 655 Tm (FR-2  Patients reschedule or cancel up to 2 hours before the appointment.) Tj
+/FR 11 Tf 1 0 0 1 60 634 Tm (FR-3  SMS reminder 24 hours before the appointment \(provider: TextFlow\).) Tj
+/FR 11 Tf 1 0 0 1 60 613 Tm (FR-4  Sign-in with phone number and one-time SMS code; no passwords.) Tj
+/FR 11 Tf 1 0 0 1 60 592 Tm (FR-5  Clinic staff see and manage bookings in a web panel.) Tj
+/FR 11 Tf 1 0 0 1 60 571 Tm (FR-6  Booking flow takes at most 3 taps from the home screen.) Tj
+/FR 11 Tf 1 0 0 1 60 550 Tm (FR-7  App available in English and Polish.) Tj
+/FR 11 Tf 1 0 0 1 60 529 Tm (FR-8  Online payments: out of scope for MVP \(phase 2\).) Tj
+ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /FR 3 0 R /FB 4 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Length 947 >>
+stream
+BT
+/FB 14 Tf 1 0 0 1 60 780 Tm (2. Non-functional requirements) Tj
+/FR 11 Tf 1 0 0 1 60 756 Tm (NFR-1  Availability 99.5% monthly, excluding planned maintenance.) Tj
+/FR 11 Tf 1 0 0 1 60 735 Tm (NFR-2  Accessibility: WCAG 2.1 level AA.) Tj
+/FR 11 Tf 1 0 0 1 60 714 Tm (NFR-3  Patient data stored only in EU Azure regions.) Tj
+/FR 11 Tf 1 0 0 1 60 693 Tm (NFR-4  Peak load: 400 bookings per minute \(Monday mornings\).) Tj
+/FB 14 Tf 1 0 0 1 60 662 Tm (3. Integrations) Tj
+/FR 11 Tf 1 0 0 1 60 638 Tm (INT-1  MedRecord EHR: read and write appointments via HL7 FHIR R4.) Tj
+/FR 11 Tf 1 0 0 1 60 617 Tm (       IN SCOPE for MVP - confirmed by Brightwater IT on 29 October 2026.) Tj
+/FR 11 Tf 1 0 0 1 60 596 Tm (INT-2  TextFlow SMS gateway for reminders and sign-in codes.) Tj
+/FB 14 Tf 1 0 0 1 60 565 Tm (4. Timeline) Tj
+/FR 11 Tf 1 0 0 1 60 541 Tm (Go-live: 1 March 2027 \(all 12 clinics at once\).) Tj
+/FR 9 Tf 1 0 0 1 60 520 Tm (Page 2 of 2) Tj
+ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /FR 3 0 R /FB 4 0 R >> >> /Contents 7 0 R >>
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000320 00000 n 
+0000001454 00000 n 
+0000001590 00000 n 
+0000002587 00000 n 
+trailer
+<< /Size 9 /Root 1 0 R /Info << /Title (Brightwater booking app requirements v0.3) >> >>
+startxref
+2723
+%%EOF

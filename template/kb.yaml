@@ -1,0 +1,7 @@
+# Knowledge base config. Marks this folder as a kb knowledge base.
+kb: 1                         # config schema version
+name: "{{NAME}}"
+slug: "{{SLUG}}"
+created: {{DATE}}
+base_language: {{BASE_LANG}}  # language of notes, indexes, file names
+input_languages: [{{INPUT_LANGS}}]  # languages of incoming material

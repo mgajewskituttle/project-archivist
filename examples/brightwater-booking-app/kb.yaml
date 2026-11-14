@@ -1,0 +1,7 @@
+# Knowledge base config. Marks this folder as a kb knowledge base.
+kb: 1                         # config schema version
+name: "Brightwater booking app"
+slug: "brightwater-booking-app"
+created: 2026-11-09
+base_language: en  # language of notes, indexes, file names
+input_languages: [pl, en]  # languages of incoming material

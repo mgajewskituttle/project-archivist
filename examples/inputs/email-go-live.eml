@@ -1,0 +1,25 @@
+From: Tom Reyes <tom.reyes@brightwater.example>
+To: Anna Kowalczyk <anna.kowalczyk@kodlab.example>
+Cc: Claire Morgan <claire.morgan@brightwater.example>
+Date: Wed, 04 Nov 2026 16:12:00 +0000
+Subject: MedRecord upgrade freeze - impact on go-live
+Content-Type: text/plain; charset=utf-8
+
+Hi Anna,
+
+Quick heads-up from Brightwater IT. The MedRecord vendor has scheduled a major
+upgrade and has frozen all new integrations until 31 January 2027.
+
+Since the FHIR appointment integration is in the MVP, we don't think 1 March is
+realistic any more. Our proposal is to move go-live to 15 April 2027, which
+leaves six weeks for integration testing after the freeze ends.
+
+Claire hasn't signed this off yet - she'll confirm at the steering meeting on
+18 November.
+
+For the test environment, please raise access through our IT service desk
+(ticket queue "EXT-VENDORS"); credentials are issued per person.
+
+Best,
+Tom Reyes
+IT Integration Lead, Brightwater Clinics

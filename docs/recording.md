@@ -7,10 +7,11 @@ which types into a real Claude Code session. Re-record them when the skills' out
 |---|---|---|
 | `media/init.gif` | an empty folder, `/project-archivist:init`, then the tree of the new KB | [`init.tape`](init.tape) |
 | `media/demo.gif` | continues in that KB: the [example inputs](../examples/inputs/) copied into `inbox/`, `/project-archivist:ingest`, then `/project-archivist:ask When do we go live?` | [`demo.tape`](demo.tape) |
+| `media/export.gif` | plain requests, no slash commands: a steering-call transcript filed as minutes (meeting skill), a client summary drafted and, after "publish it", put on a wiki over MCP (export skill) | [`export.tape`](export.tape) |
 | `media/stop-hook.png` | the Stop hook blocking a turn that left a file without a sidecar | [`screens.tape`](screens.tape) |
 | `media/lint.png` | `/project-archivist:lint` reporting the duplicate that file created | [`screens.tape`](screens.tape) |
 
-Keep `media/` under 2 MB in total: installing the plugin clones the whole repo.
+Keep `media/` under 3 MB in total (a test checks it): installing the plugin clones the whole repo.
 
 ## Steps
 
@@ -36,6 +37,13 @@ The tapes run in this order and share one demo folder, `$TMPDIR/archivist-demo/`
   fallback when tree(1) isn't installed.
 - `demo.tape` continues in `projects/brightwater-booking-app/`.
 - `screens.tape` reuses the KB that `demo.tape` left behind.
+- `export.tape` starts over: [`export-setup.sh`](export-setup.sh) replaces `projects/brightwater-booking-app/` with a
+  copy of the [worked example](../examples/brightwater-booking-app/), adds the stand-in wiki to its `INDEX.md`
+  *External sources*, and puts the steering-call transcript from [`demo-inputs/`](demo-inputs/) in `inputs/`. The
+  wiki is [`demo-mcp/demo-wiki.pl`](demo-mcp/demo-wiki.pl), an MCP server in core Perl that keeps pages as Markdown
+  files in `wiki/`; Claude starts it from `--mcp-config` (`--strict-mcp-config` keeps your own MCP servers out of the
+  recording). The prompts are plain language on purpose, to show that Claude picks the skills itself. Between turns
+  the tape waits until the footer ends at `(shift+tab to cycle)`; while Claude works it goes on with `· esc to interrupt`.
 
 **First time only:** Claude Code asks to trust each new folder, and the tapes don't answer that dialog. Run
 `bash docs/demo-setup.sh`, then `claude` once in `$TMPDIR/archivist-demo/projects` and trust it; after recording
@@ -53,15 +61,19 @@ vhs docs/demo.tape
 vhs docs/screens.tape && rm docs/media/screens.gif
 ```
 
+```bash
+vhs docs/export.tape
+```
+
 The tapes hide the waiting (an ingest takes 1–2 minutes) and wait for text on screen
 (`project-archivist:ingest`, `Filed as`, `teering`, `NO SIDECAR`, `Severity`); if a take fails with a timeout, the wording of the answer changed,
 so adjust the pattern.
 
-VHS writes large GIFs (`demo.gif` ~3.7 MB). Shrink both to 5 fps, 960 px, 24 colours (`demo.gif` ~1.5 MB, `init.gif`
+VHS writes large GIFs (`demo.gif` ~3.7 MB). Shrink the GIFs to 5 fps, 960 px, 24 colours (`demo.gif` ~1.5 MB, `init.gif`
 ~250 KB) and the screenshots to ~100 KB each:
 
 ```bash
-for f in init demo; do ffmpeg -y -i docs/media/$f.gif -vf "fps=5,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=24:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" /tmp/$f.gif && mv /tmp/$f.gif docs/media/$f.gif; done
+for f in init demo export; do ffmpeg -y -i docs/media/$f.gif -vf "fps=5,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=24:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" /tmp/$f.gif && mv /tmp/$f.gif docs/media/$f.gif; done
 ```
 
 ```bash
@@ -72,7 +84,7 @@ Check every frame before committing: answers vary by run, and the session header
 No frame may show a path under your home folder:
 
 ```bash
-for f in init demo; do mkdir -p /tmp/frames-$f && ffmpeg -loglevel error -y -i docs/media/$f.gif -fps_mode passthrough /tmp/frames-$f/%04d.png; done
+for f in init demo export; do mkdir -p /tmp/frames-$f && ffmpeg -loglevel error -y -i docs/media/$f.gif -fps_mode passthrough /tmp/frames-$f/%04d.png; done
 ```
 
 Then look through `/tmp/frames-*` (or OCR them) for `/Users/` or `/home/`.

@@ -55,6 +55,11 @@ raises Q5.
 **7. Credentials are not stored.** The email explains how to request test-environment access. The KB records *where*
 to ask (`EXT-VENDORS` queue) and no credentials.
 
+**8. An export for the client, filtered.** [`exports/2026-11-15-minutes-kickoff.md`](brightwater-booking-app/exports/2026-11-15-minutes-kickoff.md)
+is what `/project-archivist:export minutes 2026-10-27` drafts from the kickoff minutes: plain prose without KB links,
+no assumptions or internal technical questions (Q4, Q5), the go-live conflict as "to be confirmed". It is a draft
+(`status: draft`, no destination connected); once published, `exported_to` and `exported_on` record where and when.
+
 ### Asking the KB
 
 Run in `brightwater-booking-app/`, `/project-archivist:ask When do we go live?` answers only from the KB, with sources.

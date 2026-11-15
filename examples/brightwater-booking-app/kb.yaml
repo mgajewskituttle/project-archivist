@@ -5,3 +5,4 @@ slug: "brightwater-booking-app"
 created: 2026-11-09
 base_language: en  # language of notes, indexes, file names
 input_languages: [pl, en]  # languages of incoming material
+export_language: en  # default language of /project-archivist:export output

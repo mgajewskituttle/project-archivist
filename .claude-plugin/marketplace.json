@@ -1,12 +1,15 @@
 {
   "name": "project-archivist",
   "description": "Claude Code plugins for project knowledge bases.",
-  "owner": { "name": "Mateusz Gajewski-Tuttle", "url": "https://github.com/mgajewskituttle" },
+  "owner": {
+    "name": "Mateusz Gajewski-Tuttle",
+    "url": "https://github.com/mgajewskituttle"
+  },
   "plugins": [
     {
       "name": "project-archivist",
       "source": "./",
-      "description": "Structured, Claude-maintained project knowledge bases."
+      "description": "A project archive maintained by Claude: keep everything, catalog it, find who agreed what and when."
     }
   ]
 }

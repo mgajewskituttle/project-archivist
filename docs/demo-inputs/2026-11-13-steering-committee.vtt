@@ -1,0 +1,39 @@
+WEBVTT
+
+NOTE Fictional transcript for the export demo (docs/export.tape). Every person and company is made up.
+
+00:00:04.000 --> 00:00:13.000
+<v Claire Morgan>Good morning everyone. Steering committee for the booking app, thirteenth of November. We brought this forward from the eighteenth because of the go-live question. Tom, Anna and Piotr are here.
+
+00:00:14.000 --> 00:00:24.000
+<v Claire Morgan>So, the go-live date. Tom, you proposed moving it because of the MedRecord freeze. Can you summarise?
+
+00:00:25.000 --> 00:00:48.000
+<v Tom Reyes>Sure. MedRecord won't accept new integrations until the end of January. If we keep the first of March, we'd have four weeks of integration testing at most. Moving to the fifteenth of April gives us about ten weeks.
+
+00:00:49.000 --> 00:01:05.000
+<v Anna Kowalczyk>From Kodlab's side ten weeks is what we need. Four weeks would mean testing in production, basically.
+
+00:01:06.000 --> 00:01:20.000
+<v Piotr Zieliński>Agreed. And we'd use the extra time to load test the slot search against the four hundred bookings per minute target.
+
+00:01:21.000 --> 00:01:39.000
+<v Claire Morgan>Okay. Then I'm approving it: go-live moves to the fifteenth of April 2027, all twelve clinics at once, as before. I'll tell the clinic managers this week.
+
+00:01:40.000 --> 00:01:52.000
+<v Tom Reyes>Thanks. One small thing while we're at it, the SMS provider contract. We already have one for appointment letters, so we'll extend that on our side. Kodlab doesn't need to procure anything.
+
+00:01:53.000 --> 00:01:58.000
+<v Anna Kowalczyk>Great, that saves us a lot of paperwork.
+
+00:01:59.000 --> 00:02:20.000
+<v Piotr Zieliński>On the open architecture questions: we'll cache time slots in Redis, short expiry, so that's settled. Which services write to PostgreSQL I still need to confirm with the team.
+
+00:02:21.000 --> 00:02:35.000
+<v Claire Morgan>Fine. Anna, can we have the revised sprint plan for the new date by the twentieth?
+
+00:02:36.000 --> 00:02:40.000
+<v Anna Kowalczyk>Yes, by the twentieth of November.
+
+00:02:41.000 --> 00:02:50.000
+<v Claire Morgan>Good. Next steering in four weeks. Thanks everyone.

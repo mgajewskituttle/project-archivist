@@ -21,9 +21,10 @@ Read this first when searching or filing. Update it in the same turn as any new 
 | `domain/` | business/domain knowledge, processes, requirements | [README](domain/README.md) |
 | `technical/` | architecture, systems, integrations, environments | [README](technical/README.md) |
 | `people/` | people & organizations | [README](people/README.md) |
-| `meetings/` | meeting notes | [README](meetings/README.md) |
-| `decisions/` | decision records | [README](decisions/README.md) |
-| `sources/` | original artifacts + sidecars | [README](sources/README.md) |
+| `meetings/` | meeting minutes, linked to their originals | [README](meetings/README.md) |
+| `decisions/` | decision records: what, who, when, source | [README](decisions/README.md) |
+| `sources/` | the archive: every original, any format, + sidecars | [README](sources/README.md) |
+| `exports/` | drafts and records of what was sent out (minutes, pages, logs) | [README](exports/README.md) |
 
 ## Key documents
 
@@ -52,11 +53,15 @@ Skills specific to this project, in `.claude/skills/`.
 
 ## External sources (MCP)
 
-| Source | Server | What it holds | Status |
-|---|---|---|---|
+Tools connected through MCP. *Direction*: `import` (pulled in by `/project-archivist:ingest --from`), `export`
+(published to by `/project-archivist:export`) or `both`.
+
+| Source | Server | Direction | What it holds | Status |
+|---|---|---|---|---|
 
 ## Search tips
 
 1. Check *Topic index* above, then the directory `README.md`.
 2. `grep -ri "<term>" --include=*.md .` — try synonyms from `overview/glossary.md`.
 3. Frontmatter search: `grep -rl "tags:.*<tag>" .`
+4. Last resort: search the originals in `sources/` (transcripts, emails, chats…), which hold more than the notes.

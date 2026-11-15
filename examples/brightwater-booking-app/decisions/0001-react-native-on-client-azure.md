@@ -3,8 +3,8 @@ title: React Native app on the client's Azure
 type: decision
 tags: [architecture, platform]
 created: 2026-11-09
-updated: 2026-11-09
-sources: [../meetings/2026-10-27-kickoff.md]
+updated: 2026-11-15
+sources: [../meetings/2026-10-27-kickoff.md, ../sources/notes/2026-10-27-kickoff-notes-pl.md]
 status: confirmed
 ---
 
@@ -13,7 +13,8 @@ status: confirmed
 | Field | Value |
 |---|---|
 | Date | 2026-10-27 ([kickoff](../meetings/2026-10-27-kickoff.md)) |
-| Decided by | Claire Morgan, Anna Kowalczyk, Piotr Zieliński |
+| Decided by | Claire Morgan, Anna Kowalczyk, Piotr Zieliński (the kickoff attendees; the notes don't name who proposed it) |
+| Source | [kickoff notes (Polish original)](../sources/notes/2026-10-27-kickoff-notes-pl.md), section *Ustalenia*, bullet 2 |
 | Status | accepted |
 
 ## Context

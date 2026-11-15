@@ -404,7 +404,7 @@ test_skills_find_scripts_via_plugin_root() {
 test_rules_stay_short_and_name_template_paths() {
   words=$(wc -w < "$ROOT/rules/RULES.md" | tr -d ' ')
   [ "$words" -le 700 ] || fail "rules/RULES.md has $words words (max 700)"
-  for p in kb.yaml INDEX.md CLAUDE.md open-questions.md inbox overview/project.md sources; do
+  for p in kb.yaml INDEX.md CLAUDE.md open-questions.md inbox overview/project.md sources exports; do
     [ -e "$ROOT/template/$p" ] || fail "rules name $p, missing from template/"
   done
 }
@@ -532,6 +532,45 @@ test_example_kb_inbox_empty_and_originals_untouched() {
   done
 }
 
+test_example_decisions_record_who_when_where() {
+  # Rule 12: every decision record says who agreed, when, and links its source.
+  local d n=0
+  for d in "$EXKB"/decisions/[0-9][0-9][0-9][0-9]-*.md; do
+    [ -f "$d" ] || continue; n=$((n+1))
+    for field in Date "Decided by" Source; do
+      grep -q "^| $field | ." "$d" || fail "$(basename "$d") has no '$field' row"
+    done
+    grep -q '^| Source | .*](\.\./sources/' "$d" || fail "$(basename "$d") Source doesn't link an original in sources/"
+  done
+  [ "$n" -gt 0 ] || fail "example has no decision records"
+  for field in Date "Decided by" Source Status; do
+    grep -q "^| $field |" "$ROOT/template/decisions/README.md" || fail "template decisions/README.md lacks '$field'"
+  done
+}
+
+test_example_exports_have_export_frontmatter() {
+  # /project-archivist:export: every export says what, for whom, from what, and (once sent) where and when.
+  local e n=0 status
+  for e in "$EXKB"/exports/*.md; do
+    case "$e" in */README.md) continue ;; esac
+    n=$((n+1))
+    for field in type kind audience language sources status exported_to exported_on; do
+      grep -q "^$field:" "$e" || fail "$(basename "$e") has no '$field:'"
+    done
+    grep -q '^type: export$' "$e" || fail "$(basename "$e") is not type: export"
+    grep -qE '^audience: (client|internal)$' "$e" || fail "$(basename "$e") has an unknown audience"
+    status=$(sed -n 's/^status: *//p' "$e")
+    case "$status" in
+      draft|outdated) ;;
+      sent) grep -qE '^exported_to: *"?[^" ]' "$e" || fail "$(basename "$e") is sent but has no exported_to" ;;
+      *) fail "$(basename "$e") has status '$status'" ;;
+    esac
+  done
+  [ "$n" -gt 0 ] || fail "example has no exports"
+  assert_file "$ROOT/template/exports/README.md"
+  grep -q '| Direction |' "$ROOT/template/INDEX.md" || fail "template INDEX.md External sources has no Direction column"
+}
+
 test_plugin_repo_is_not_a_workspace() {
   . "$S/lib.sh"
   assert_eq "$(kb_roots "$ROOT")" ""
@@ -540,11 +579,38 @@ test_plugin_repo_is_not_a_workspace() {
 
 # --- docs/ ----------------------------------------------------------------------------------------------------------
 
-test_docs_media_under_2mb_and_readme_images_exist() {
+test_demo_wiki_mcp_server_creates_updates_and_shows_pages() {
+  # docs/demo-mcp/demo-wiki.pl: the stand-in wiki the export demo publishes to.
+  local w="$PWD/wiki" req
+  req='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}
+{"jsonrpc":"2.0","method":"notifications/initialized"}
+{"jsonrpc":"2.0","id":2,"method":"tools/list"}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"create_page","arguments":{"space":"BRIGHT","title":"Minutes – Łódź","body":"# Minutes\n\nzażółć"}}}
+{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"update_page","arguments":{"page_id":"1","body":"# Minutes v2"}}}
+{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"get_page","arguments":{"page_id":"7"}}}'
+  output=$(printf '%s\n' "$req" | DEMO_WIKI_DIR="$w" perl "$ROOT/docs/demo-mcp/demo-wiki.pl")
+  # one reply per request with an id, each on one line (notifications get none)
+  assert_eq "$(printf '%s\n' "$output" | wc -l | tr -d ' ')" "5"
+  printf '%s\n' "$output" | jq -e . >/dev/null || fail "a reply is not one-line JSON"
+  assert_eq "$(printf '%s\n' "$output" | jq -r 'select(.id==1) | .result.serverInfo.name')" "demo-wiki"
+  assert_eq "$(printf '%s\n' "$output" | jq -r 'select(.id==2) | [.result.tools[].name] | join(",")')" \
+    "create_page,get_page,list_spaces,search_pages,update_page"
+  assert_eq "$(printf '%s\n' "$output" | jq -r 'select(.id==3) | .result.content[0].text | fromjson | .url')" \
+    "https://wiki.example.test/spaces/BRIGHT/pages/1"
+  assert_eq "$(printf '%s\n' "$output" | jq -r 'select(.id==4) | .result.content[0].text | fromjson | .version')" "2"
+  assert_eq "$(printf '%s\n' "$output" | jq -r 'select(.id==5) | .result.isError')" "true"
+  run env DEMO_WIKI_DIR="$w" perl "$ROOT/docs/demo-mcp/demo-wiki.pl" list
+  assert_contains "Minutes – Łódź"
+  run env DEMO_WIKI_DIR="$w" perl "$ROOT/docs/demo-mcp/demo-wiki.pl" show
+  assert_contains "# Minutes v2"
+  assert_contains "page 1 · v2"
+}
+
+test_docs_media_under_3mb_and_readme_images_exist() {
   # Plugin installs clone the whole repo, so demo media stays small.
   total=0
   for f in "$ROOT"/docs/media/*; do total=$((total + $(wc -c < "$f"))); done
-  [ "$total" -le 2097152 ] || fail "docs/media is $total bytes (max 2 MB)"
+  [ "$total" -le 3145728 ] || fail "docs/media is $total bytes (max 3 MB)"
   # README images use absolute raw.githubusercontent.com URLs (they also render on the plugin directory); each must
   # point at this repo's main branch and at a file that exists here.
   raw='https://raw.githubusercontent.com/mgajewskituttle/project-archivist/main/'

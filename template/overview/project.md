@@ -17,6 +17,6 @@ status: draft
 | Scope | | |
 | Out of scope | | |
 | Client / sponsor | | |
-| My role | | |
+| Our side (who keeps this KB) | | |
 | Timeline | | |
 | Key stakeholders | see [people/](../people/README.md) | |

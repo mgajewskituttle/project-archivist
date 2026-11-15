@@ -2,6 +2,54 @@
 
 User-visible changes to the project-archivist plugin (named `kb` before 0.2.0), newest first. Versions follow `version` in `.claude-plugin/plugin.json`.
 
+## 0.4.0
+
+- New `/project-archivist:export <minutes|page|decision-log|status> <scope> [--to <tool>]`: drafts documentation for
+  people outside the KB (client call minutes, Confluence-style pages, a decision log, a status summary), filters it
+  for the audience (`client` leaves out assumptions, `> [!internal]` content and personal details), saves it in
+  `exports/` and, only after explicit approval, publishes it through a connected MCP server (email: a draft only).
+  Each export records `sources`, `exported_to` and `exported_on`.
+- New `/project-archivist:meeting`: one meeting's material in any form (notes, transcript, recording, chat log,
+  email recap) → originals filed, minutes with anchors, decision records (superseding earlier ones), action items,
+  open points; then offers an export.
+- `/project-archivist:ingest --from <source> <item>` pulls a page, email, file or ticket from a connected tool and
+  files it like any other input; pages this KB exported are compared with the export instead of re-imported.
+- `/project-archivist:ask` also searches `exports/` and answers "did we tell the client X?".
+- `/project-archivist:lint` checks decisions for who/when/source, meetings without minutes, and exports: published
+  pages whose notes changed since, old drafts, missing destinations.
+- Template: `exports/` folder, `export_language` in `kb.yaml`, a *Direction* column (`import`, `export`, `both`) in
+  `INDEX.md` *External sources*. Rules: `> [!internal]` callout, `type: export`, writes to tools only via export.
+  Existing KBs need no migration: the first `/project-archivist:export` creates `exports/` and adds the column.
+- Example KB: a draft client export of the kickoff minutes.
+- The project one-pager's *My role* row is now *Our side (who keeps this KB)*, so export and ask know who "we" and
+  "the client" are (a live run read "did we tell the client…" the wrong way round without it).
+- Lint reports decisions with *Decided by* `not recorded` as one `low` row, not one `med` row each.
+- README demo 3 (`docs/media/export.gif`): plain-language requests, no slash commands. Claude files a steering-call
+  transcript with the meeting skill, drafts client minutes with the export skill, and publishes them on approval to
+  a wiki over MCP. The wiki is a stand-in MCP server in core Perl (`docs/demo-mcp/demo-wiki.pl`, with a test); the
+  tape and its setup are `docs/export.tape` and `docs/export-setup.sh`. The README also says the slash commands are
+  optional. The cap on `docs/media/` goes from 2 MB to 3 MB to fit the third GIF (644 KB).
+- The meeting skill carries the filing steps itself instead of pointing to the ingest skill's file, which Claude
+  Code asked permission to read (found while recording).
+- Roadmap: `meeting`, `export` and `mcp-import` (now `ingest --from`) shipped; `brief` folded into `export status`.
+
+## 0.3.0
+
+- The plugin is now framed as a project **archivist**: keep everything, catalog it, find it later. It works beside the
+  project's own tools (wiki, tracker, email). README, rules and plugin descriptions say so.
+- Every input's original is kept unchanged under `sources/`, in any format, including pasted text (saved as `.md` with
+  `origin: pasted in conversation`). Meeting material of any kind (notes, transcript, recording, chat log) stays in
+  `sources/`, and minutes go to `meetings/`.
+- `/project-archivist:ingest` reads transcripts, subtitles and chat exports with speakers and timestamps. It
+  transcribes audio and video only when a transcription tool is already installed, and otherwise files them unread.
+- New rule 12, *Who, when, where*: decisions and commitments record who agreed, the date, and the source with an
+  anchor (page, section, timestamp, sender + date). Decision records start with a *Date / Decided by / Source /
+  Status* table, and minutes anchor each decision and action item.
+- `/project-archivist:ask` searches in tiers: notes → decisions and minutes → sidecars → the originals as a last
+  resort. It answers "who agreed what, when" with an anchor or a dated timeline, and says when something appears only
+  in an original.
+- Example KB updated: decision 0001 and the kickoff minutes cite the Polish original by section.
+
 ## 0.2.2
 
 - Published at <https://github.com/mgajewskituttle/project-archivist> under the MIT license (`LICENSE`); install

@@ -24,12 +24,13 @@ each with an index, plus `kb.yaml`, the `INDEX.md` map, an `inbox/` and a git re
 
 ![/project-archivist:init in an empty folder, then the tree of the new knowledge base](https://raw.githubusercontent.com/mgajewskituttle/project-archivist/main/docs/media/init.gif)
 
-**2. Feed it and ask.** Continuing in that KB: five messy files go into `inbox/` (Polish meeting notes, a PDF spec, a
-whiteboard photo, an email that contradicts the spec, an unreadable audio file). `/project-archivist:ingest` files
-each one with a summary and extracts the facts into notes. `/project-archivist:ask` then answers from the KB alone,
-citing files and flagging the conflicting go-live dates. Waits are cut.
+**2. Feed it and ask, in plain words.** Continuing in that KB: five messy files go into `inbox/` (Polish meeting notes,
+a PDF spec, a whiteboard photo, an email that contradicts the spec, an unreadable audio file). Asked to "file it",
+Claude picks the ingest skill: each file is filed with a summary and its facts go into notes. Later, in a new
+session, "When do we go live?" makes it pick the ask skill, which answers from the KB alone, citing files and flagging
+the conflicting go-live dates. Waits are cut.
 
-![/project-archivist:ingest files five inputs, then /project-archivist:ask answers "When do we go live?" with sources and the open conflict](https://raw.githubusercontent.com/mgajewskituttle/project-archivist/main/docs/media/demo.gif)
+![Plain requests: "Can you file it?" makes Claude pick the ingest skill for five inputs; in a new session "When do we go live?" makes it pick the ask skill, which answers with sources and the open conflict](https://raw.githubusercontent.com/mgajewskituttle/project-archivist/main/docs/media/demo.gif)
 
 **3. Just ask, and export.** No slash commands this time, only plain requests. The transcript of a steering call goes
 into `inbox/`. Asked to "file it and write up the minutes", Claude picks the meeting skill: the transcript is

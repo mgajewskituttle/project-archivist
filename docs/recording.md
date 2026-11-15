@@ -6,7 +6,7 @@ which types into a real Claude Code session. Re-record them when the skills' out
 | File | What | Made by |
 |---|---|---|
 | `media/init.gif` | an empty folder, `/project-archivist:init`, then the tree of the new KB | [`init.tape`](init.tape) |
-| `media/demo.gif` | continues in that KB: the [example inputs](../examples/inputs/) copied into `inbox/`, `/project-archivist:ingest`, then `/project-archivist:ask When do we go live?` | [`demo.tape`](demo.tape) |
+| `media/demo.gif` | plain requests, no slash commands: the [example inputs](../examples/inputs/) copied into `inbox/` of an empty KB, "Can you file it?" (ingest skill), then in a new session "When do we go live?" (ask skill) | [`demo.tape`](demo.tape) |
 | `media/export.gif` | plain requests, no slash commands: a steering-call transcript filed as minutes (meeting skill), a client summary drafted and, after "publish it", put on a wiki over MCP (export skill) | [`export.tape`](export.tape) |
 | `media/stop-hook.png` | the Stop hook blocking a turn that left a file without a sidecar | [`screens.tape`](screens.tape) |
 | `media/lint.png` | `/project-archivist:lint` reporting the duplicate that file created | [`screens.tape`](screens.tape) |
@@ -35,7 +35,10 @@ The tapes run in this order and share one demo folder, `$TMPDIR/archivist-demo/`
 - `init.tape` runs [`demo-setup.sh`](demo-setup.sh), which recreates `projects/` (empty; the KB is created there) and
   `inputs/` (a copy of the example inputs). [`demo-shell.sh`](demo-shell.sh) sets a short prompt and a `tree`
   fallback when tree(1) isn't installed.
-- `demo.tape` continues in `projects/brightwater-booking-app/`.
+- `demo.tape` starts over: it reruns `demo-setup.sh` and makes an empty KB at `projects/brightwater-booking-app/` with
+  `scripts/init.sh` (hidden), so it can be recorded on its own. Like `export.tape`, it uses plain-language prompts and
+  waits until the footer ends at `(shift+tab to cycle)`. The question is asked in a new session: in the same session
+  Claude answers from what it has just filed, without the ask skill.
 - `screens.tape` reuses the KB that `demo.tape` left behind.
 - `export.tape` starts over: [`export-setup.sh`](export-setup.sh) replaces `projects/brightwater-booking-app/` with a
   copy of the [worked example](../examples/brightwater-booking-app/), adds the stand-in wiki to its `INDEX.md`
@@ -65,9 +68,10 @@ vhs docs/screens.tape && rm docs/media/screens.gif
 vhs docs/export.tape
 ```
 
-The tapes hide the waiting (an ingest takes 1–2 minutes) and wait for text on screen
-(`project-archivist:ingest`, `Filed as`, `teering`, `NO SIDECAR`, `Severity`); if a take fails with a timeout, the wording of the answer changed,
-so adjust the pattern.
+The tapes hide the waiting (an ingest takes 1–2 minutes). `demo.tape` and `export.tape` wait for the skill Claude
+picks (`Skill(project-archivist:…)`) and then for the idle footer; `init.tape` and `screens.tape` wait for text in the
+answer (`NO SIDECAR`, `Severity`…). If a take fails with a timeout, Claude picked another skill or the wording
+changed: look at the last screen in the VHS output and adjust the prompt or the pattern.
 
 VHS writes large GIFs (`demo.gif` ~3.7 MB). Shrink the GIFs to 5 fps, 960 px, 24 colours (`demo.gif` ~1.5 MB, `init.gif`
 ~250 KB) and the screenshots to ~100 KB each:

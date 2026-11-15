@@ -2,6 +2,12 @@
 
 User-visible changes to the project-archivist plugin (named `kb` before 0.2.0), newest first. Versions follow `version` in `.claude-plugin/plugin.json`.
 
+## 0.4.1
+
+- README demo 2 (`docs/media/demo.gif`) re-recorded with plain-language requests, no slash commands: "Can you file
+  it?" makes Claude pick the ingest skill, and "When do we go live?" in a new session makes it pick the ask skill. The
+  tape no longer needs `init.tape` to run first (it makes the empty KB itself) and waits for Claude Code's idle footer.
+
 ## 0.4.0
 
 - New `/project-archivist:export <minutes|page|decision-log|status> <scope> [--to <tool>]`: drafts documentation for

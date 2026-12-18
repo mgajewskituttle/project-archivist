@@ -36,6 +36,8 @@ Scope: `--project` → that KB; otherwise every KB in the session (one report se
 14. **Exports:** `status: sent` but a note in its `sources:` was `updated` after `exported_on` → the published
     version may be out of date (offer `/project-archivist:export` to update it); `status: draft` older than 14 days;
     `sent` without `exported_to`; an `exported_to` source missing from `INDEX.md` *External sources*.
+15. **Atlas** (KB has `atlas/build.sh`): `bash atlas/build.sh --out "<temp dir>"` → each `- SKIPPED:` line is a
+    `low` row (the note lacks what the atlas design needs); the build failing is `med`. Lint never redesigns.
 
 ## Output
 

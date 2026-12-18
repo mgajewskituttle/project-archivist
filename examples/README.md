@@ -60,6 +60,12 @@ is what `/project-archivist:export minutes 2026-10-27` drafts from the kickoff m
 no assumptions or internal technical questions (Q4, Q5), the go-live conflict as "to be confirmed". It is a draft
 (`status: draft`, no destination connected); once published, `exported_to` and `exported_on` record where and when.
 
+**9. An atlas of the KB.** [`atlas/`](brightwater-booking-app/atlas/README.md) is what `/project-archivist:atlas`
+made for this KB: six views (systems, scope, who's who, meetings and decisions, open questions, glossary), chosen in
+[`design.md`](brightwater-booking-app/atlas/design.md) for a KB this small. `bash atlas/build.sh` rebuilds
+`atlas/dist/index.html` from the notes with no Claude involved; `--audience client` leaves out open questions and
+internal content.
+
 ### Asking the KB
 
 Run in `brightwater-booking-app/`, `/project-archivist:ask When do we go live?` answers only from the KB, with sources.

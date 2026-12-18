@@ -12,7 +12,8 @@ Input: `$ARGUMENTS` (or the relevant part of the conversation if empty).
    unsure which project → ask. Read `INDEX.md`.
 2. Split input into atomic facts. Translate to the KB's `base_language`.
 3. For each fact, find the canonical note (`grep`, topic index). Update it; create a new note only if none fits.
-4. Source = `conversation YYYY-MM-DD (user)`. Mark guesses/opinions as `> [!assumption]`.
+4. Source = `conversation YYYY-MM-DD (user)`. Mark guesses/opinions as `> [!assumption]`. KB with an atlas: fill the
+   front-matter fields `atlas/design.md` *Fields* asks for.
 5. Contradiction with existing knowledge → keep both + row in `open-questions.md`; tell the user.
 6. Unclear/missing info → row in `open-questions.md`.
 7. Update directory `README.md` (new files), `INDEX.md` (new topics), `changelog.md`.

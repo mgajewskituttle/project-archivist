@@ -76,6 +76,7 @@ a re-export of a filed document is ingested normally (step 5 updates the existin
      agreed, write `not recorded` instead of guessing. Proposed or unapproved changes are not decisions → step 6.
    - Commitments ("X will send Y by Friday") → action items with who, what, due date and an anchor, in the minutes
      or the note of the source.
+   - KB with an atlas: fill the front-matter fields `atlas/design.md` *Fields* asks for, on the notes you write.
 6. **Questions & conflicts** → rows in `open-questions.md`. Never silently overwrite conflicting facts.
 7. **Index**: add each new file to its directory `README.md`; new directory/topic → `INDEX.md`.
 8. **Log**: one row in `changelog.md`.

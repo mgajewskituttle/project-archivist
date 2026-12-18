@@ -2,6 +2,27 @@
 
 User-visible changes to the project-archivist plugin (named `kb` before 0.2.0), newest first. Versions follow `version` in `.claude-plugin/plugin.json`.
 
+## 0.5.0
+
+- New `/project-archivist:atlas [design|review|build|publish]`: designs a visual, browsable atlas of a KB tailored
+  to the project (views in four forms: linked columns, table, timeline, cards; a detail panel for every item, with
+  its links and its source note) and writes `atlas/` into the KB: `design.md`, a project-specific `extract.pl`, a
+  `template.html`, and `build.sh` + `atlas-lib.pl` copied from the plugin. `bash atlas/build.sh [--audience
+  internal|client]` rebuilds one self-contained `atlas/dist/index.html` from the notes with bash and perl only (no
+  Claude, no network), so CI can run it; the same KB gives the same bytes. Items the design expects but the notes
+  don't support are reported as skipped, never drawn half-way. Later runs review the design against a recorded
+  baseline of the KB's shape (`scripts/atlas-review.pl`) and propose changes only on fixed structural triggers.
+  The page looks like a survey sheet: items are map symbols on graph paper, one colour and shape per kind, with a
+  legend and a side drawer. The design step sets its palette and fonts to suit the project (`design.md` *Look*).
+  Publishing runs the secrets check first and goes to a Claude artifact or a connected tool, after approval.
+- `ask` uses a built atlas to find items and their relations; `lint` reports items the atlas build skips; `ingest`,
+  `capture` and `meeting` fill the front-matter fields an atlas design asks for.
+- The index check treats `atlas/` code as generated: no sidecars for it, `atlas/dist/` skipped.
+- Rules: `atlas/` is a generated view; never edit `atlas/dist/`, fix the note.
+- `atlas-lib.pl` keeps the KB conventions it relies on (skipped directories, status and tags fields, what each
+  audience hides, callout kinds, date fields) in one table; an `extract.pl` can override them with `conventions(...)`.
+- Example KB: an atlas with six views and its design record.
+
 ## 0.4.1
 
 - README demo 2 (`docs/media/demo.gif`) re-recorded with plain-language requests, no slash commands: "Can you file

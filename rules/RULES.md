@@ -17,7 +17,7 @@ different clients). Paths below are relative to the KB root. Before filing or an
 
 - Short answers, tables for enumerable facts; cite file paths as sources (with the KB slug in a workspace).
 - Notes, sidecars, indexes and file names use the KB's `base_language`. Input in any `input_languages` is translated
-  when filed; quote the original wording only where exact phrasing matters (requirements, commitments, definitions).
+  when filed; quote the original only where exact wording matters (requirements, commitments, definitions).
 
 ## Core rules
 
@@ -31,9 +31,10 @@ different clients). Paths below are relative to the KB root. Before filing or an
 6. **Link, don't duplicate.** One canonical place per piece of information.
 7. **Report contradictions, don't overwrite.** Keep both versions with sources and add an open question.
 8. **Never delete originals** without asking. Moving and renaming are fine.
-9. **No secrets** (passwords, tokens, keys). Warn the user; record only *where* it is stored.
+9. **No secrets** (passwords, tokens, keys). Warn the user; record only *where* it's stored.
 10. **Right place:** project rules → KB `CLAUDE.md`; project facts → `overview/project.md` or topic notes; originals →
-    `sources/<category>/`; drafts and records of what was sent out → `exports/`; project skills → `.claude/skills/<name>/SKILL.md` + a row in `INDEX.md`.
+    `sources/<category>/`; drafts and records of what was sent → `exports/`;
+    `atlas/` is generated: fix the note, never `atlas/dist/`; project skills → `.claude/skills/<name>/SKILL.md` + an `INDEX.md` row.
 11. **Minimal personal data.** Person notes hold work facts only (role, organization, responsibilities, work
     contact); never private contacts, sensitive data or opinions about people.
 12. **Who, when, where.** Decisions and commitments record who agreed, the date, and the source with an anchor

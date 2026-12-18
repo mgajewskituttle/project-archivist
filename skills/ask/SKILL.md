@@ -9,7 +9,9 @@ argument-hint: "[--project slug | --all] <question>"
 Question: `$ARGUMENTS`
 
 1. **Scope:** `--all` → every KB in the session; otherwise one KB, chosen per the rules (*Which KB*).
-2. Per KB in scope: read `INDEX.md` (topic index, directory `README.md`s).
+2. Per KB in scope: read `INDEX.md` (topic index, directory `README.md`s). A built atlas
+   (`atlas/dist/atlas.json`) maps items and their relations to notes: use it to find where to read, never as a
+   source to cite. When `atlas/design.md` *Published* has a URL, you may link the item too (`<url>#<item id>`).
 3. **Search in tiers**, with terms in the KB's `base_language` + synonyms from `overview/glossary.md` (translate the
    question's terms if it is in another language; for originals, also search in their `original_language`). Stop at
    the first tier that answers fully; go deeper when it doesn't, or when exact wording, who or when matters:

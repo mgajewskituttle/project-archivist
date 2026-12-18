@@ -628,6 +628,196 @@ test_docs_media_under_3mb_and_readme_images_exist() {
   done
 }
 
+# --- atlas ----------------------------------------------------------------------------------------------------------
+
+# atlas_copy -> ./kb: a copy of the example KB, so builds don't write into the repo
+atlas_copy() { cp -R "$EXKB" kb && rm -rf kb/atlas/dist; }
+
+test_atlas_example_builds_cleanly_and_is_self_contained() {
+  atlas_copy
+  run bash kb/atlas/build.sh
+  assert_status 0
+  assert_not_contains "SKIPPED"
+  assert_contains "atlas: "
+  assert_file kb/atlas/dist/index.html
+  n=$(perl -MJSON::PP -e 'local $/; print scalar @{ JSON::PP->new->utf8->decode(<STDIN>)->{items} }' < kb/atlas/dist/atlas.json)
+  [ "$n" -ge 20 ] || fail "example atlas has only $n items"
+  [ "$(grep -c '<script id="atlas-data" type="application/json">' kb/atlas/dist/index.html)" = 1 ] || fail "data not embedded once"
+  # one file: nothing loaded from elsewhere
+  run grep -Eio '<(script|link|img|iframe|source|video|audio|object|embed)[^>]*(src|href)=|@import|url\(|fetch\(|XMLHttpRequest|eval\(|new Function' \
+    kb/atlas/dist/index.html
+  assert_eq "$output" ""
+  # every item points back to a note that exists
+  while IFS= read -r note; do assert_file "kb/${note%%#*}"; done < <(perl -MJSON::PP -e \
+    'local $/; print "$_->{note}\n" for @{ JSON::PP->new->utf8->decode(<STDIN>)->{items} }' < kb/atlas/dist/atlas.json)
+}
+
+test_atlas_build_is_byte_identical() {
+  atlas_copy
+  bash kb/atlas/build.sh --out one 2>/dev/null || fail "first build failed"
+  bash kb/atlas/build.sh --out two 2>/dev/null || fail "second build failed"
+  cmp -s one/index.html two/index.html || fail "index.html differs between builds"
+  cmp -s one/atlas.json two/atlas.json || fail "atlas.json differs between builds"
+}
+
+test_atlas_escapes_kb_text() {
+  atlas_copy
+  perl -pi -e 's/^\| Role \| Project manager \|/| Role | Project manager <img src=x onerror=alert(1)><\/script><script>alert(2)<\/script> |/' \
+    kb/people/anna-kowalczyk.md
+  grep -q 'onerror' kb/people/anna-kowalczyk.md || fail "test setup: payload not inserted"
+  bash kb/atlas/build.sh 2>/dev/null || fail "build failed"
+  run grep -c 'onerror=alert\|<script>alert' kb/atlas/dist/index.html
+  assert_eq "$output" "0"
+  [ "$(grep -c '</script>' kb/atlas/dist/index.html)" = 2 ] || fail "KB text closed a <script> element"
+}
+
+test_atlas_audiences() {
+  atlas_copy
+  printf '\n> [!internal]\n> Margin is thin on this one.\n' >> kb/decisions/0001-react-native-on-client-azure.md
+  perl -0pi -e 's/(## Decision\r?\n\r?\n)/$1> [!internal]\n> Margin is thin on this one.\n\n/' kb/decisions/0001-react-native-on-client-azure.md
+  bash kb/atlas/build.sh --out internal 2>/dev/null || fail "internal build failed"
+  bash kb/atlas/build.sh --audience client --out client 2>/dev/null || fail "client build failed"
+  grep -q 'Margin is thin' internal/atlas.json || fail "internal edition lost internal content"
+  ! grep -q 'Margin is thin' client/atlas.json || fail "client edition shows > [!internal] content"
+  ! grep -q '"question/' client/atlas.json || fail "client edition shows open questions"
+  grep -q '"audience": "client"' client/atlas.json || fail "client edition not marked"
+  ! grep -q '@' client/atlas.json || fail "client edition shows an email address"
+  run bash kb/atlas/build.sh --audience everyone
+  assert_status 64
+}
+
+test_atlas_review_unchanged_kb_fits_and_example_baseline_is_current() {
+  atlas_copy
+  bash kb/atlas/build.sh 2>/dev/null || fail "build failed"
+  run perl "$S/atlas-review.pl" check kb
+  assert_status 0
+  assert_eq "$output" ""
+  cp kb/atlas/design.md before.md
+  perl "$S/atlas-review.pl" baseline kb --write || fail "baseline --write failed"
+  cmp -s before.md kb/atlas/design.md || fail "example baseline is stale: run atlas-review.pl baseline --write"
+}
+
+test_atlas_review_reports_structural_triggers() {
+  atlas_copy
+  mkdir kb/processes
+  for i in 1 2 3 4 5 6; do
+    printf -- '---\ntitle: Process %s\ntype: note\ntags: [process]\ncreated: 2026-12-01\nupdated: 2026-12-01\nsources: []\nstatus: draft\n---\n\n# Process %s\n' "$i" "$i" > "kb/processes/p$i.md"
+    printf -- '---\ntitle: Person %s\ntype: person\ntags: [client]\ncreated: 2026-12-01\nupdated: 2026-12-01\nsources: []\nstatus: confirmed\n---\n\n# Person %s\n' "$i" "$i" > "kb/people/new-person-$i.md"
+  done
+  rm kb/decisions/0001-react-native-on-client-azure.md kb/meetings/2026-10-27-kickoff.md
+  run bash kb/atlas/build.sh
+  assert_contains "- SKIPPED: person people/new-person-1.md — no Organization row"
+  run perl "$S/atlas-review.pl" check kb
+  assert_status 1
+  assert_contains "- NO VIEW: processes/ — 6 notes, 0 in the atlas"
+  assert_contains "- NO VIEW: tag process"
+  assert_contains "- EMPTY: view timeline — 0 item(s)"
+  assert_contains "- SKIPPED: 6 items skipped by the build (baseline 0)"
+  assert_not_contains "OUTGREW"
+  # content changes alone never trigger: same shape, different words
+  atlas_copy2() { rm -rf kb && atlas_copy; }
+  atlas_copy2
+  perl -pi -e 's/Project manager/Delivery manager/' kb/people/anna-kowalczyk.md
+  bash kb/atlas/build.sh 2>/dev/null
+  run perl "$S/atlas-review.pl" check kb
+  assert_status 0
+}
+
+test_atlas_review_needs_build_and_baseline() {
+  atlas_copy
+  run perl "$S/atlas-review.pl" check kb
+  assert_status 2
+  assert_contains "run bash atlas/build.sh"
+  bash kb/atlas/build.sh 2>/dev/null
+  perl -0pi -e 's/## Baseline.*//s' kb/atlas/design.md
+  run perl "$S/atlas-review.pl" check kb
+  assert_status 2
+  assert_contains "no baseline"
+}
+
+test_atlas_example_ships_plugin_copies() {
+  # build.sh and atlas-lib.pl are copied unchanged into a KB, so CI builds without the plugin.
+  cmp -s "$S/atlas-build.sh" "$EXKB/atlas/build.sh" || fail "example atlas/build.sh differs from scripts/atlas-build.sh"
+  cmp -s "$S/atlas-lib.pl" "$EXKB/atlas/atlas-lib.pl" || fail "example atlas/atlas-lib.pl differs from scripts/atlas-lib.pl"
+  [ ! -e "$EXKB/atlas/dist" ] || ! git -C "$ROOT" ls-files --error-unmatch "examples/brightwater-booking-app/atlas/dist" >/dev/null 2>&1 \
+    || fail "atlas/dist is committed"
+  grep -qx 'dist/' "$EXKB/atlas/.gitignore" || fail "atlas/.gitignore doesn't ignore dist/"
+}
+
+test_check_index_treats_atlas_code_as_generated() {
+  new_kb kb
+  mkdir -p kb/atlas/dist
+  touch kb/atlas/build.sh kb/atlas/extract.pl kb/atlas/template.html kb/atlas/dist/index.html kb/atlas/dist/notes.md
+  printf -- '---\ntitle: Atlas design\n---\n' > kb/atlas/design.md
+  run bash "$S/check-index.sh" --full kb
+  assert_not_contains "NO SIDECAR"
+  assert_not_contains "dist"
+  assert_contains "NOT INDEXED: atlas/design.md"
+}
+
+test_atlas_lib_parses_kb_markdown() {
+  new_kb kb
+  mkdir -p kb/domain
+  cat > kb/domain/kpis.md <<'EOF'
+---
+title: "KPIs: the list"
+type: note
+tags: [kpi, metrics]
+created: 2026-12-01
+updated: 2026-12-03
+sources:
+  - ../sources/a.pdf
+  - ../sources/b.pdf
+status: confirmed
+---
+
+# KPIs
+
+## Conversion rate
+
+| Field | Value |
+|---|---|
+| Definition | bookings ÷ visits, `a|b` kept |
+| Source | [CRM](../technical/crm.md#export) |
+
+```
+| not | a table |
+|---|---|
+```
+EOF
+  run perl -Mutf8 -e 'binmode STDOUT, ":utf8"; require shift; my $n = read_note("kb", "domain/kpis.md");
+    my $kv = kv_table($n, "Conversion rate"); my ($l) = @{ cell_links($n, $kv->{Source}) };
+    print join "|", $n->{title}, scalar @{ $n->{fm}{sources} }, $n->{fm}{tags}[1], plain($kv->{Definition}),
+      $l->{path}, $l->{anchor}, anchor("Zażółć — Ü test!"), slug("Zażółć gęślą"), scalar @{ tables($n) };' "$S/atlas-lib.pl"
+  assert_status 0
+  assert_eq "$output" "KPIs: the list|2|metrics|bookings ÷ visits, a|b kept|technical/crm.md|export|zażółć--ü-test|zazolc-gesla|1"
+}
+
+test_atlas_lib_conventions_are_configurable() {
+  mkdir -p v/.obsidian v/templates v/notes
+  printf -- '---\nstate: wip\nlabels: [private]\nmodified: 2026-11-02\n---\n# A\n' > v/notes/a.md
+  printf -- '---\nstate: done\n---\n# B\n\n> [!secret] hidden\n> [!note] kept\n' > v/notes/b.md
+  touch v/templates/t.md v/.obsidian/x.md v/README.md
+  # Defaults are project-archivist's: README.md skipped, templates/ read, no status or tags recognised here.
+  run perl -e 'require shift; print join ",", kb_notes("v")' "$S/atlas-lib.pl"
+  assert_eq "$output" "notes/a.md,notes/b.md,templates/t.md"
+  run perl -e 'require shift;
+    conventions(skip_dirs => ["templates"], skip_files => [], status_field => "state", tags_field => "labels",
+      hidden_statuses => ["done"], client_hidden_statuses => ["wip"], client_hidden_tags => ["PRIVATE"],
+      callouts => { secret => { label => "Secret: ", client => "drop" } }, date_fields => ["modified"]);
+    my ($a, $b) = map { read_note("v", $_) } "notes/a.md", "notes/b.md";
+    my $at = new_atlas(kb => "v", audience => "client", kinds => { n => { label => "N" } });
+    add_item($at, $a, kind => "n", title => "A");
+    print join("|", join(",", kb_notes("v")), visible($a, "internal"), visible($a, "client"), visible($b, "internal"),
+      $at->{as_of}, $at->{items}{"n/a"}{status}, strip_callouts("> [!secret] x\n> [!note] y", "client"),
+      strip_callouts("> [!secret] x", "internal")), "\n";
+    eval { conventions(bogus => 1) }; print $@; eval { conventions(skip_dirs => "x") }; print $@;' "$S/atlas-lib.pl"
+  assert_status 0
+  assert_contains "README.md,notes/a.md,notes/b.md|1|0|0|2026-11-02|wip|y|Secret: x"
+  assert_contains "unknown key 'bogus'"
+  assert_contains "'skip_dirs' must be a list ([...])"
+}
+
 # --- runner ---------------------------------------------------------------------------------------------------------
 
 TMP_BASE=$(mktemp -d "${TMPDIR:-/tmp}/kb-tests.XXXXXX")

@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas</title>
+<!--
+  Reference atlas page (project-archivist plugin). /project-archivist:atlas copies it to atlas/template.html and
+  adapts it to the project; atlas/build.sh embeds atlas.json into the atlas-data element below.
+  Rules: no remote scripts, styles, fonts or images; KB text is only ever set with textContent, never innerHTML.
+  View forms: columns (items per kind side by side, links drawn between them), table, timeline, cards.
+
+  Look: a survey sheet. Items are map symbols on graph paper; each kind has a legend colour and symbol shape,
+  links are routes, draft items are faded and tagged. To restyle for a project, change only the
+  LOOK block below (palette, fonts) and, per kind, `color` in new_atlas kinds; the design records why in *Look*.
+-->
+<style>
+  /* ---- LOOK: the tokens a project may change ------------------------------------------------------------------ */
+  :root {
+    --paper: #edf1ee;      /* the sheet the map is drawn on */
+    --sheet: #f8faf8;      /* raised surfaces: sidebar, drawer */
+    --ink: #172a3a;        /* text and routes */
+    --muted: #5e6e78;
+    --grid: #d7e0db;       /* graph-paper lines and rules */
+    --focus: #1f6fb2;
+    --draft: #b8740f;
+    --kinds: #1f6fb2 #2e7d4f #b8740f #7a4fc4 #c2413a #0e7c86 #a23e8c #56656f;   /* legend colours, in kind order */
+    --font-ui: Bahnschrift, "DIN Alternate", "DIN Next", "D-DIN", Barlow, "Roboto Condensed", system-ui, sans-serif;
+    --font-prose: "Sitka Text", Charter, "Bitstream Charter", "Iowan Old Style", Georgia, serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --paper: #0f1b24; --sheet: #15242f; --ink: #e4ecec; --muted: #93a4ac; --grid: #213441;
+      --focus: #7fb6e6; --draft: #e0a64a; --kinds: #6fa8dc #6cbf8b #e0a64a #a98be6 #e97a72 #4fc1c9 #d77fc4 #9fb0ba; }
+  }
+  /* ---- structure ------------------------------------------------------------------------------------------------ */
+  * { box-sizing: border-box; }
+  html { background: var(--paper); color: var(--ink); }
+  body { margin: 0; font: 15px/1.45 var(--font-ui); font-variant-numeric: tabular-nums; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
+  .app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+  .app > * { min-width: 0; }
+
+  /* sidebar: title block, sheet index (views), filter, legend */
+  .side { background: var(--sheet); border-right: 1px solid var(--grid); padding: 28px 22px; display: flex;
+    flex-direction: column; gap: 26px; position: sticky; top: 0; height: 100vh; overflow: auto; }
+  .side h1 { margin: 0; font-size: 26px; line-height: 1.08; font-weight: 700; letter-spacing: -.01em; font-stretch: condensed; }
+  .side .meta { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+  .side .meta span { display: block; }
+  .views { display: flex; flex-direction: column; gap: 2px; margin: 0 -10px; }
+  .views button { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border: 0;
+    background: none; padding: 7px 10px; border-radius: 4px; cursor: pointer; text-align: left; font-size: 15px; color: var(--muted); }
+  .views button:hover { color: var(--ink); background: color-mix(in srgb, var(--grid) 45%, transparent); }
+  .views button[aria-selected="true"] { color: var(--ink); background: var(--paper); font-weight: 600;
+    box-shadow: inset 3px 0 0 var(--ink); }
+  .views .n { font-size: 12px; color: var(--muted); font-weight: 400; }
+  .side input { width: 100%; padding: 8px 10px; border: 1px solid var(--grid); border-radius: 4px; background: var(--paper);
+    font: inherit; font-size: 14px; color: var(--ink); }
+  .side input::placeholder { color: var(--muted); }
+  .legend h2 { font-size: 13px; font-weight: 600; margin: 0 0 8px; color: var(--muted); }
+  .legend ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: 13.5px; }
+  .legend li { display: flex; align-items: center; gap: 9px; }
+  .side .skipped { margin-top: auto; font-size: 12.5px; color: var(--muted); }
+  .side .skipped summary { cursor: pointer; color: var(--draft); }
+  .side .skipped ul { padding-left: 16px; margin: 6px 0 0; }
+
+  /* the map canvas */
+  .stage { position: relative; min-width: 0; overflow-x: hidden;
+    background-color: var(--paper);
+    background-image: linear-gradient(color-mix(in srgb, var(--grid) 70%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--grid) 70%, transparent) 1px, transparent 1px);
+    background-size: 32px 32px; background-position: -1px -1px; }
+  main { padding: 34px 44px 64px; max-width: 1180px; transition: padding-right .25s ease; }
+  .drawer-open main { padding-right: 420px; }
+  .view-title { margin: 0; font-size: 34px; line-height: 1.1; font-weight: 700; letter-spacing: -.015em; font-stretch: condensed; }
+  .about { margin: 8px 0 30px; max-width: 62ch; font: 16px/1.6 var(--font-prose); color: var(--muted); }
+  .empty { color: var(--muted); font: italic 15px/1.6 var(--font-prose); }
+
+  /* symbols: one shape per kind, filled in the kind colour; drafts are dashed rings */
+  .sym { flex: none; display: inline-block; width: 11px; height: 11px; background: var(--k); }
+  .sym[data-shape="0"] { border-radius: 50%; }
+  .sym[data-shape="1"] { border-radius: 1px; }
+  .sym[data-shape="2"] { transform: rotate(45deg) scale(.86); border-radius: 1px; }
+  .sym[data-shape="3"] { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  .sym[data-shape="4"] { clip-path: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%); }
+  .sym[data-shape="5"] { border-radius: 50%; background: none; border: 3px solid var(--k); }
+  .sym.draft { opacity: .55; }
+  .tag { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .tag.draft { color: var(--draft); }
+  .tag.assumed { color: var(--draft); font-style: italic; }
+
+  /* columns: kinds side by side, routes between them */
+  .cols { position: relative; display: grid; column-gap: 150px; justify-content: start; align-items: start; }
+  .cols svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  .cols path { fill: none; stroke: var(--ink); stroke-opacity: .32; stroke-width: 1.4; transition: stroke-opacity .15s; }
+  .cols path.hot { stroke: var(--k, var(--ink)); stroke-opacity: 1; stroke-width: 2.4; }
+  .cols circle { fill: var(--paper); stroke: var(--ink); stroke-opacity: .45; stroke-width: 1.4; }
+  .col-head { display: flex; align-items: center; gap: 9px; margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+  .col-head .n { color: var(--muted); font-weight: 400; font-size: 13px; }
+  .node { position: relative; z-index: 1; display: flex; gap: 11px; align-items: baseline; width: 100%; margin: 0 0 6px;
+    padding: 9px 12px; border: 0; border-radius: 4px; background: color-mix(in srgb, var(--sheet) 88%, transparent);
+    text-align: left; cursor: pointer; transition: opacity .15s, background-color .15s; }
+  .node .sym { transform: translateY(1px); }
+  .node .sym[data-shape="2"] { transform: translateY(1px) rotate(45deg) scale(.86); }
+  .node .t { display: block; font-size: 15.5px; line-height: 1.3; }
+  .node .s { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; line-height: 1.35; }
+  .node:hover { background: var(--sheet); }
+  .node.sel { background: var(--sheet); box-shadow: inset 3px 0 0 var(--k); }
+  .dim .node:not(.hot) { opacity: .3; }
+  .dim path:not(.hot), .dim circle { opacity: .25; }
+
+  /* table */
+  .tbl { margin: 0 0 40px; }
+  .tbl h3 { display: flex; align-items: center; gap: 9px; margin: 0 0 8px; font-size: 15px; font-weight: 600; }
+  table { border-collapse: collapse; width: 100%; background: color-mix(in srgb, var(--sheet) 92%, transparent); font-size: 14.5px; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  th { font-size: 13px; font-weight: 600; color: var(--muted); background: var(--sheet); position: sticky; top: 0; }
+  td:first-child { font-size: 15px; }
+  td:first-child .tag { margin-left: 8px; }
+  td.short { white-space: nowrap; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: var(--sheet); }
+  tbody tr.sel { background: var(--sheet); box-shadow: inset 3px 0 0 var(--k); }
+
+  /* timeline: a dated route down the sheet, grouped by month */
+  .tl { position: relative; margin: 0; padding: 0 0 0 0; list-style: none; max-width: 760px; }
+  .tl .month { margin: 26px 0 10px 92px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .tl .month:first-child { margin-top: 0; }
+  .tl .entry { display: grid; grid-template-columns: 64px 28px minmax(0, 1fr); align-items: start; padding: 6px 0 14px; }
+  .tl .day { text-align: right; font-size: 30px; line-height: 1; font-weight: 700; font-stretch: condensed; padding-top: 1px; }
+  .tl .day small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); margin-top: 3px; }
+  .tl .rail { position: relative; align-self: stretch; }
+  .tl .rail::before { content: ""; position: absolute; left: 13px; top: -6px; bottom: -14px; width: 2px; background: var(--ink); opacity: .2; }
+  .tl .rail .sym { position: absolute; left: 8px; top: 9px; }
+  .tl .rail .sym[data-shape="2"] { transform: rotate(45deg) scale(.86); }
+  .tl .body { padding: 0 0 0 6px; }
+  .tl .open { border: 0; background: none; padding: 0; cursor: pointer; text-align: left; font-size: 18px; line-height: 1.3; font-weight: 600; }
+  .tl .open:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .tl .kind { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .tl .entry.sel .open { text-decoration: underline; text-decoration-color: var(--k); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .prose { font: 15px/1.6 var(--font-prose); margin: 6px 0 0; max-width: 64ch; }
+  ul.prose { padding-left: 18px; }
+  ul.prose li { margin: 2px 0; }
+
+  /* cards: symbols laid out as a gazetteer */
+  .gaz { margin: 0 0 36px; }
+  .gaz h3 { display: flex; align-items: center; gap: 9px; margin: 0 0 10px; font-size: 15px; font-weight: 600; }
+  .gaz .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px 18px; }
+  .gaz .node { margin: 0; }
+
+  /* drawer: the selected item */
+  aside { position: fixed; top: 0; right: 0; bottom: 0; width: 392px; background: var(--sheet); border-left: 1px solid var(--grid);
+    padding: 0 26px 32px; overflow: auto; transform: translateX(100%); transition: transform .25s ease; visibility: hidden; z-index: 5; }
+  .drawer-open aside { transform: none; visibility: visible; }
+  aside .band { height: 5px; margin: 0 -26px 22px; background: var(--k, var(--ink)); }
+  aside .close { position: absolute; top: 16px; right: 14px; width: 32px; height: 32px; border: 0; border-radius: 4px; background: none;
+    color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; }
+  aside .close:hover { background: var(--paper); color: var(--ink); }
+  aside .kindline { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--muted); }
+  aside h2 { margin: 6px 0 4px; font-size: 26px; line-height: 1.15; font-weight: 700; font-stretch: condensed; letter-spacing: -.01em; }
+  aside dl { display: grid; grid-template-columns: max-content 1fr; gap: 7px 16px; margin: 18px 0 0; padding: 14px 0 0;
+    border-top: 1px solid var(--grid); font-size: 14.5px; }
+  aside dt { color: var(--muted); }
+  aside dd { margin: 0; }
+  aside h3 { margin: 26px 0 8px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  aside .conn { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  aside .conn li { display: flex; align-items: baseline; gap: 9px; font-size: 14.5px; }
+  aside .conn .sym { transform: translateY(1px); }
+  aside .conn .sym[data-shape="2"] { transform: translateY(1px) rotate(45deg) scale(.86); }
+  aside .conn .rel { color: var(--muted); }
+  aside .go { border: 0; background: none; padding: 0; cursor: pointer; text-align: left; font-weight: 600;
+    text-decoration: underline; text-decoration-color: var(--grid); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  aside .go:hover { text-decoration-color: currentColor; }
+  aside .from { margin-top: 28px; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  @media (max-width: 960px) {
+    .app { grid-template-columns: 1fr; }
+    .side { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--grid); padding: 20px; gap: 16px; }
+    .views { flex-direction: row; overflow-x: auto; margin: 0; }
+    .views button { white-space: nowrap; }
+    .legend { display: none; }
+    main { padding: 24px 20px 48px; }
+    .drawer-open main { padding-right: 20px; }
+    .cols { grid-template-columns: 1fr !important; row-gap: 24px; } .cols svg { display: none; }
+    aside { width: 100%; top: auto; height: 70vh; border-left: 0; border-top: 1px solid var(--grid); transform: translateY(100%); }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="side">
+    <div>
+      <h1 id="title">Atlas</h1>
+      <p class="meta" id="meta"></p>
+    </div>
+    <nav class="views" id="views" role="tablist" aria-label="Views"></nav>
+    <input id="q" type="search" placeholder="Find an item" aria-label="Find an item">
+    <section class="legend" id="legend" aria-label="Legend"></section>
+    <div id="footer"></div>
+  </div>
+  <div class="stage">
+    <main id="main"></main>
+  </div>
+  <aside id="panel" aria-live="polite"></aside>
+</div>
+<script id="atlas-data" type="application/json"></script>
+<script>
+"use strict";
+(function () {
+  const data = JSON.parse(document.getElementById("atlas-data").textContent || "{}");
+  const items = new Map((data.items || []).map(i => [i.id, i]));
+  const links = data.links || [];
+  const views = data.views || [];
+  const kinds = data.kinds || {};
+  let current = null, selected = null, query = "";
+
+  function el(tag, attrs, ...children) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null) continue;
+      if (k === "class") e.className = v;
+      else if (k === "style") e.style.cssText = v;
+      else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v);
+    }
+    for (const c of children.flat(Infinity)) if (c != null && c !== false) e.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    return e;
+  }
+
+  // --- kinds: legend colour and symbol shape, in a stable order -----------------------------------------------------
+  const kindOrder = [...new Set([...views.flatMap(v => v.kinds), ...Object.keys(kinds).sort()])];
+  const palette = getComputedStyle(document.documentElement).getPropertyValue("--kinds").trim().split(/\s+/);
+  const kindLabel = k => (kinds[k] && kinds[k].label) || k;
+  const kindColor = k => (kinds[k] && kinds[k].color) || palette[Math.max(0, kindOrder.indexOf(k)) % palette.length];
+  const kindShape = k => Math.max(0, kindOrder.indexOf(k)) % 6;
+  const kvar = k => `--k: ${kindColor(k)}`;
+  const sym = (k, draft) => el("span", { class: "sym" + (draft ? " draft" : ""), "data-shape": kindShape(k), style: kvar(k), "aria-hidden": "true" });
+
+  const byTitle = (a, b) => a.title.localeCompare(b.title, undefined, { numeric: true });
+  const relsOf = v => v.rels && v.rels.length ? new Set(v.rels) : null;
+  const isDraft = i => i.status === "draft";
+  const isAssumed = i => /^Assumption:/m.test(i.summary || "");
+  function matches(i) {
+    if (!query) return true;
+    const hay = [i.title, i.summary, i.id, ...Object.values(i.fields || {})].join(" ").toLowerCase();
+    return query.split(/\s+/).every(w => hay.includes(w));
+  }
+  function itemsOf(kind) { return (data.items || []).filter(i => i.kind === kind && matches(i)).sort(byTitle); }
+  function tags(i) {
+    return [isDraft(i) ? el("span", { class: "tag draft" }, "draft") : null,
+            isAssumed(i) ? el("span", { class: "tag assumed" }, "assumed") : null];
+  }
+  // Summaries are plain text; a summary written as "- a - b" (a flattened bullet list) is shown as a list again.
+  function prose(text) {
+    if (!text) return null;
+    const t = String(text).trim();
+    if (/^[-*•] /.test(t)) {
+      const parts = t.split(/(?:^|\s)[-*•] (?=\S)/).map(s => s.trim()).filter(Boolean);
+      if (parts.length > 1) return el("ul", { class: "prose" }, parts.map(p => el("li", {}, p)));
+      return el("p", { class: "prose" }, parts[0] || t);
+    }
+    return el("p", { class: "prose" }, t);
+  }
+  function neighbours(id, rels) {
+    const s = new Set([id]);
+    for (const l of links) {
+      if (rels && !rels.has(l.rel)) continue;
+      if (l.from === id) s.add(l.to);
+      if (l.to === id) s.add(l.from);
+    }
+    return s;
+  }
+  const countOf = v => (data.items || []).filter(i => v.kinds.includes(i.kind)).length;
+  function node(i, subtitle) {
+    return el("button", { class: "node", "data-id": i.id, style: kvar(i.kind), onclick: () => select(i.id) },
+      sym(i.kind, isDraft(i)),
+      el("span", {}, el("span", { class: "t" }, i.title, " ", tags(i)), subtitle ? el("span", { class: "s" }, subtitle) : null));
+  }
+
+  // --- views ---------------------------------------------------------------------------------------------------
+  const SVG = "http://www.w3.org/2000/svg";
+  const forms = {
+    columns(v, root) {
+      const rels = relsOf(v);
+      const wrap = el("div", { class: "cols", style: `grid-template-columns: repeat(${v.kinds.length}, minmax(0, 340px))` });
+      const svg = document.createElementNS(SVG, "svg");
+      wrap.append(svg);
+      const nodes = new Map();
+      for (const k of v.kinds) {
+        const list = itemsOf(k);
+        const col = el("div", { class: "col" }, el("div", { class: "col-head" }, sym(k), kindLabel(k), el("span", { class: "n" }, String(list.length))));
+        if (!list.length) col.append(el("p", { class: "empty" }, query ? "Nothing matches." : "None yet."));
+        for (const i of list) {
+          const n = node(i, v.subtitle && i.fields && i.fields[v.subtitle]);
+          n.addEventListener("mouseenter", () => hover(i.id)); n.addEventListener("mouseleave", () => hover(null));
+          n.addEventListener("focus", () => hover(i.id)); n.addEventListener("blur", () => hover(null));
+          nodes.set(i.id, n); col.append(n);
+        }
+        wrap.append(col);
+      }
+      root.append(wrap);
+      const shown = links.filter(l => nodes.has(l.from) && nodes.has(l.to) && (!rels || rels.has(l.rel)));
+      function draw() {
+        svg.replaceChildren();
+        const box = wrap.getBoundingClientRect();
+        const loops = new Map();   // same-column routes fan out so they don't sit on top of each other
+        const ends = new Map();
+        const end = (x, y) => { const key = Math.round(x) + "," + Math.round(y); ends.set(key, [x, y]); };
+        for (const l of shown) {
+          const a = nodes.get(l.from).getBoundingClientRect(), b = nodes.get(l.to).getBoundingClientRect();
+          const p = document.createElementNS(SVG, "path");
+          const ya = a.top + a.height / 2 - box.top, yb = b.top + b.height / 2 - box.top;
+          if (Math.abs(a.left - b.left) < 4) {
+            const x = a.right - box.left, col = Math.round(a.left);
+            const k = loops.get(col) || 0; loops.set(col, k + 1);
+            const dx = 18 + (k % 6) * 13 + Math.min(18, Math.abs(yb - ya) / 10);
+            p.setAttribute("d", `M${x},${ya} C${x + dx},${ya} ${x + dx},${yb} ${x},${yb}`);
+            end(x, ya); end(x, yb);
+          } else {
+            const [L, R, yl, yr] = a.left <= b.left ? [a, b, ya, yb] : [b, a, yb, ya];
+            const x1 = L.right - box.left, x2 = R.left - box.left, mx = (x1 + x2) / 2;
+            p.setAttribute("d", `M${x1},${yl} C${mx},${yl} ${mx},${yr} ${x2},${yr}`);
+            end(x1, yl); end(x2, yr);
+          }
+          p.dataset.from = l.from; p.dataset.to = l.to;
+          svg.append(p);
+        }
+        for (const [x, y] of ends.values()) {
+          const c = document.createElementNS(SVG, "circle");
+          c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", 3);
+          svg.append(c);
+        }
+      }
+      function hover(id) {
+        const set = id ? neighbours(id, rels) : null;
+        wrap.classList.toggle("dim", !!set);
+        for (const [nid, n] of nodes) n.classList.toggle("hot", !!set && set.has(nid));
+        const color = id && items.get(id) ? kindColor(items.get(id).kind) : "";
+        for (const p of svg.querySelectorAll("path")) {
+          const hot = !!id && (p.dataset.from === id || p.dataset.to === id);
+          p.classList.toggle("hot", hot);
+          p.style.setProperty("--k", hot ? color : "");
+        }
+      }
+      requestAnimationFrame(draw);
+      return draw;
+    },
+    table(v, root) {
+      for (const k of v.kinds) {
+        const list = itemsOf(k);
+        const cols = (kinds[k] && kinds[k].fields) || [...new Set(list.flatMap(i => Object.keys(i.fields || {})))].sort();
+        const body = el("tbody");
+        for (const i of list) body.append(el("tr", { "data-id": i.id, style: kvar(k), tabindex: "0", onclick: () => select(i.id),
+          onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(i.id); } } },
+          el("td", {}, i.title, tags(i)), cols.map(c => { const s = (i.fields || {})[c] || ""; return el("td", { class: s.length <= 12 ? "short" : null }, s); })));
+        if (!list.length) body.append(el("tr", {}, el("td", { class: "empty", colspan: cols.length + 1 }, query ? "Nothing matches." : "None yet.")));
+        root.append(el("section", { class: "tbl" },
+          v.kinds.length > 1 ? el("h3", {}, sym(k), kindLabel(k)) : null,
+          el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Title"), cols.map(c => el("th", {}, c)))), body)));
+      }
+    },
+    timeline(v, root) {
+      const list = (data.items || []).filter(i => v.kinds.includes(i.kind) && matches(i))
+        .sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999") || byTitle(a, b));
+      if (!list.length) { root.append(el("p", { class: "empty" }, query ? "Nothing matches." : "Nothing dated yet.")); return; }
+      const ol = el("ol", { class: "tl" });
+      let month = null;
+      for (const i of list) {
+        const d = /^(\d{4})-(\d{2})-(\d{2})/.exec(i.date || "");
+        const m = d ? new Date(Date.UTC(+d[1], +d[2] - 1, 1)).toLocaleString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }) : "Undated";
+        if (m !== month) { ol.append(el("li", { class: "month" }, m)); month = m; }
+        ol.append(el("li", { class: "entry", "data-id": i.id, style: kvar(i.kind) },
+          el("div", { class: "day" }, d ? String(+d[3]) : "–"),
+          el("div", { class: "rail" }, sym(i.kind, isDraft(i))),
+          el("div", { class: "body" },
+            el("button", { class: "open", onclick: () => select(i.id) }, i.title),
+            el("span", { class: "kind" }, kindLabel(i.kind), " ", tags(i)),
+            prose(i.summary))));
+      }
+      root.append(ol);
+    },
+    cards(v, root) {
+      for (const k of v.kinds) {
+        const list = itemsOf(k);
+        const grid = el("div", { class: "grid" }, list.map(i => node(i, (v.subtitle && (i.fields || {})[v.subtitle]) || i.summary || "")));
+        root.append(el("section", { class: "gaz" }, el("h3", {}, sym(k), kindLabel(k)),
+          list.length ? grid : el("p", { class: "empty" }, query ? "Nothing matches." : "None yet.")));
+      }
+    },
+  };
+
+  let redraw = null;
+  function show(viewId) {
+    current = views.find(v => v.id === viewId) || views[0];
+    for (const b of document.querySelectorAll(".views button")) b.setAttribute("aria-selected", String(b.dataset.view === current?.id));
+    const main = document.getElementById("main");
+    main.replaceChildren();
+    redraw = null;
+    if (!current) { main.append(el("p", { class: "empty" }, "This atlas has no views yet. Run the atlas skill's design step to add some.")); return; }
+    main.append(el("h2", { class: "view-title" }, current.label));
+    main.append(current.about ? el("p", { class: "about" }, current.about) : el("div", { style: "height: 26px" }));
+    redraw = (forms[current.form] || forms.cards)(current, main) || null;
+    markSelected();
+  }
+  function markSelected() {
+    for (const n of document.querySelectorAll("main [data-id]")) n.classList.toggle("sel", n.dataset.id === selected);
+  }
+
+  // --- drawer --------------------------------------------------------------------------------------------------
+  function select(id, fromHash) {
+    const i = items.get(id);
+    const panel = document.getElementById("panel"), app = document.getElementById("app");
+    selected = i ? id : null;
+    if (!i) { app.classList.remove("drawer-open"); markSelected(); if (redraw) setTimeout(redraw, 260); return; }
+    if (!fromHash) history.replaceState(null, "", "#" + encodeURI(id));
+    if (!current || !current.kinds.includes(i.kind)) {
+      const v = views.find(v => v.kinds.includes(i.kind));
+      if (v && v !== current) show(v.id);
+    }
+    const out = links.filter(l => l.from === id), inc = links.filter(l => l.to === id);
+    const conn = (oid, rel, dir) => {
+      const o = items.get(oid), k = o ? o.kind : "";
+      const go = el("button", { class: "go", onclick: () => select(oid) }, o ? o.title : oid);
+      return el("li", {}, sym(k, o && isDraft(o)),
+        el("span", {}, dir === "out" ? [el("span", { class: "rel" }, cap(rel) + " "), go] : [go, el("span", { class: "rel" }, " " + rel + " this")]));
+    };
+    const fields = Object.keys(i.fields || {}).sort();
+    panel.style.cssText = kvar(i.kind);
+    panel.replaceChildren(...[
+      el("div", { class: "band" }),
+      el("button", { class: "close", "aria-label": "Close", onclick: () => { history.replaceState(null, "", "#"); select(null); } }, "×"),
+      el("div", { class: "kindline" }, sym(i.kind, isDraft(i)), kindLabel(i.kind), tags(i)),
+      el("h2", {}, i.title),
+      prose(i.summary),
+      fields.length || i.date ? el("dl", {},
+        i.date ? [el("dt", {}, "Date"), el("dd", {}, i.date)] : null,
+        fields.map(k => [el("dt", {}, k), el("dd", {}, i.fields[k])])) : null,
+      out.length ? [el("h3", {}, "Leads to"), el("ul", { class: "conn" }, out.map(l => conn(l.to, l.rel, "out")))] : null,
+      inc.length ? [el("h3", {}, "Reached from"), el("ul", { class: "conn" }, inc.map(l => conn(l.from, l.rel, "in")))] : null,
+      el("p", { class: "from" }, "Written up in " + i.note),
+    ].flat(Infinity).filter(c => c != null));
+    app.classList.add("drawer-open");
+    markSelected();
+    if (redraw) setTimeout(redraw, 260);
+    const n = document.querySelector(`main [data-id="${CSS.escape(id)}"]`);
+    if (n && fromHash) n.scrollIntoView({ block: "center" });
+  }
+  const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+  // A malformed #… (e.g. #%E0) makes decodeURI throw; treat it as no selection rather than break the page.
+  const hashId = () => { try { return decodeURI(location.hash.slice(1)); } catch (e) { return ""; } };
+
+  // --- page ------------------------------------------------------------------------------------------------------
+  const name = data.name || "Project";
+  document.title = name + " atlas";
+  document.getElementById("title").textContent = name;
+  const asOf = /^(\d{4})-(\d{2})-(\d{2})$/.test(data.as_of || "")
+    ? new Date(data.as_of + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : null;
+  document.getElementById("meta").replaceChildren(
+    el("span", {}, data.audience === "client" ? "Client edition" : "Internal edition"),
+    asOf ? el("span", {}, "As of " + asOf) : null,
+    el("span", {}, `${(data.items || []).length} items, ${links.length} links`));
+  const nav = document.getElementById("views");
+  for (const v of views) nav.append(el("button", { role: "tab", "data-view": v.id, onclick: () => show(v.id) },
+    v.label, el("span", { class: "n" }, String(countOf(v)))));
+  const shownKinds = kindOrder.filter(k => (data.items || []).some(i => i.kind === k));
+  const hasDraft = (data.items || []).some(isDraft);
+  document.getElementById("legend").append(el("h2", {}, "Legend"), el("ul", {},
+    shownKinds.map(k => el("li", {}, sym(k), kindLabel(k))),
+    hasDraft ? el("li", {}, el("span", { class: "tag draft" }, "draft"), "not yet agreed") : null));
+  document.getElementById("q").addEventListener("input", e => { query = e.target.value.trim().toLowerCase(); show(current && current.id); });
+  window.addEventListener("resize", () => { if (redraw) redraw(); });
+  window.addEventListener("hashchange", () => select(hashId(), true));
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && selected) { history.replaceState(null, "", "#"); select(null); } });
+  if (data.audience !== "client" && (data.skipped || []).length) {
+    document.getElementById("footer").append(el("details", { class: "skipped" },
+      el("summary", {}, `${data.skipped.length} left out: their notes lack what the design needs`),
+      el("ul", {}, data.skipped.map(s => el("li", {}, `${kindLabel(s.kind)} in ${s.note || "an unknown note"}: ${s.reason}`)))));
+  }
+  const start = hashId();
+  show(views.length ? views[0].id : null);
+  if (items.has(start)) select(start, true);
+})();
+</script>
+</body>
+</html>

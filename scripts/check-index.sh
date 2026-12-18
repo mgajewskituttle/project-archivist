@@ -58,7 +58,9 @@ check_kb() {
   local files p
   [ -f INDEX.md ] || echo "- MISSING: INDEX.md"
 
-  files=$(find . \( -path ./.git -o -path ./.claude -o -path ./inbox \) -prune -o -type f -print \
+  # atlas/ (made by /project-archivist:atlas) holds generated code and build output, not archived artifacts: its .md
+  # files are indexed like any note, its other files need no sidecar, and atlas/dist/ is skipped.
+  files=$(find . \( -path ./.git -o -path ./.claude -o -path ./inbox -o -path ./atlas/dist \) -prune -o -type f -print \
     | sed 's|^\./||' \
     | grep -v -E '(^|/)(README\.md|\.DS_Store|\.gitkeep|\.gitignore|\.mcp\.json)$' \
     | grep -v -E '^(INDEX\.md|kb\.yaml)$')
@@ -67,6 +69,7 @@ check_kb() {
     [ -z "$p" ] && continue
     case "$p" in
       *.md) is_indexed "$p" || echo "- NOT INDEXED: $p — add to $(dirname "$p")/README.md or INDEX.md" ;;
+      atlas/*) ;;
       *)    [ -f "$p.md" ] || echo "- NO SIDECAR: $p — create $p.md" ;;
     esac
   done <<< "$files"

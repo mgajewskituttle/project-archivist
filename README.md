@@ -14,6 +14,9 @@ later, down to who agreed what, when, and where it was said.
 - **Export.** `/project-archivist:export` turns what is filed into documentation for others: minutes to send the
   client after a call, a Confluence page, a decision log, a status summary. You review the draft; on your approval
   it is published through MCP, and the archive records what was sent where.
+- **See.** `/project-archivist:atlas` designs a visual atlas of the KB for this project (systems, scope, who's who,
+  decisions over time…) and writes a script that rebuilds it from the notes, without Claude, locally or in CI. Later
+  runs change the design only when the KB's shape calls for it.
 
 **It works beside your tools, not instead of them.** If the project's documentation lives in Confluence and its tasks
 in Jira, they stay there; connect them through MCP if you like. The archive is the full record behind them: the
@@ -163,6 +166,7 @@ This is a guide, not legal advice.
 | `/project-archivist:capture <text>` | save facts from the conversation |
 | `/project-archivist:ask [--all] <question>` | answer from the KB only, with sources; notes first, originals as a last resort; who agreed what, when |
 | `/project-archivist:export <kind> <scope> [--to <tool>]` | minutes, pages, decision log or status for people outside the KB: draft, approve, publish via MCP |
+| `/project-archivist:atlas [design\|review\|build\|publish]` | a visual atlas of the KB, rebuilt from the notes by a script (CI-ready); redesigned only when the KB's shape calls for it |
 | `/project-archivist:lint [fix]` | integrity audit: indexes, sidecars, links, frontmatter, secrets… |
 
 Project-specific skills go in the KB's own `.claude/skills/` and are listed in its `INDEX.md`.

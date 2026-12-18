@@ -25,6 +25,7 @@ Read this first when searching or filing. Update it in the same turn as any new 
 | `decisions/` | decision records: what, who, when, source | [README](decisions/README.md) |
 | `sources/` | the archive: every original, any format, + sidecars | [README](sources/README.md) |
 | `exports/` | drafts and records of what was sent out (minutes, pages, logs) | [README](exports/README.md) |
+| `atlas/` | the atlas: a visual view of this KB, built from the notes by `atlas/build.sh` | [README](atlas/README.md) |
 
 ## Key documents
 
@@ -38,6 +39,7 @@ Read this first when searching or filing. Update it in the same turn as any new 
 | `changelog.md` | log of KB changes |
 | `domain/requirements.md` | MVP requirements — what is being built |
 | `meetings/2026-10-27-kickoff.md` | kickoff: goal, scope, first decisions |
+| `atlas/design.md` | atlas design: views, what each reads, review baseline |
 
 ## Topic index
 

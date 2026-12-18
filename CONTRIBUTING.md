@@ -12,7 +12,7 @@ This repo is the **project-archivist Claude Code plugin**, not a knowledge base.
 | `hooks/hooks.json`, `scripts/` | hooks and shell helpers |
 | `template/` | skeleton copied by `/project-archivist:init`; `{{NAME}} {{SLUG}} {{DATE}} {{BASE_LANG}} {{INPUT_LANGS}} {{KB_VERSION}}` are filled by `scripts/init.sh` |
 | `examples/` | worked example: `inputs/` and the KB `/project-archivist:ingest` made from them; `tests/run.sh` checks it stays clean |
-| `docs/` | README demo media (`media/`, under 3 MB) and the VHS tapes that record it, with their inputs (`demo-inputs/`) and the stand-in wiki MCP server (`demo-mcp/`); see `docs/recording.md` |
+| `docs/` | design documents (`design/`), README demo media (`media/`, under 3 MB) and the VHS tapes that record it, with their inputs (`demo-inputs/`) and the stand-in wiki MCP server (`demo-mcp/`); see `docs/recording.md` |
 | `tests/run.sh` | dependency-free test runner |
 | `.claude/CLAUDE.md` | loads this file as context when you develop the plugin with Claude Code |
 

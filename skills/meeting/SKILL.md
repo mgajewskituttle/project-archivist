@@ -67,6 +67,7 @@ wording (translated if needed, original in quotes) for commitments, dates and nu
   knowledge → keep both (rule 7).
 - New facts → their topic notes (update the canonical note, don't duplicate; project dates and scope →
   `overview/project.md`); new people → `people/` (work facts only, rule 11).
+- KB with an atlas: fill the front-matter fields `atlas/design.md` *Fields* asks for, on the notes you write.
 
 ## 4. Report and offer export
 
